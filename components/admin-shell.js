@@ -3,11 +3,11 @@ import Link from "next/link";
 import SiteLogo from "@/components/site-logo";
 import {usePathname} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
-import {LayoutDashboard,Images,ImagePlus,NotebookPen,Mail,Users,MessageSquare,Eye,ChartNoAxesCombined,ArrowUpRight,LogOut,Menu,X,Palette,Layers3} from "lucide-react";
+import {LayoutDashboard,Images,ImagePlus,NotebookPen,Mail,Users,MessageSquare,Eye,ChartNoAxesCombined,ArrowUpRight,LogOut,Menu,X,Palette,Layers3,FileText} from "lucide-react";
 import {adminFetch} from "@/lib/admin-fetch";
 
 const groups=[
-  {label:"STUDIO",links:[["Overview","/admin",LayoutDashboard],["Artworks","/admin/manageartworks",Images],["EVA media","/admin/eva",Layers3],["Add artwork","/admin/upload",ImagePlus],["Studio notes","/admin/journal",NotebookPen]]},
+  {label:"STUDIO",links:[["Overview","/admin",LayoutDashboard],["Artworks","/admin/manageartworks",Images],["EVA media","/admin/eva",Layers3],["Add artwork","/admin/upload",ImagePlus],["Studio notes","/admin/journal",NotebookPen],["Artist CV","/admin/cv",FileText]]},
   {label:"CONVERSATIONS",links:[["Contact messages","/admin/contacts",Mail],["Acquisition enquiries","/admin/requests",MessageSquare],["Subscribers","/admin/subscribers",Users]]},
   {label:"INSIGHTS",links:[["Artwork visitors","/admin/visitors",Eye],["Website analytics","/admin/analytics",ChartNoAxesCombined]]},
   {label:"SETTINGS",links:[["Appearance","/admin/appearance",Palette]]},

@@ -79,3 +79,11 @@ At 800px and below, the portrait comes first, immediately below the header, foll
 Browser preview access was attempted but the browser host is unavailable; visual viewport verification remains pending.
 
 Opening-layout verification: production build passed. A streaming HTTP check returned 200, confirmed the portrait appears before the copy in document order, and confirmed both small introductory labels are absent. In an isolated preview with a deliberately slow unavailable database, portrait markup arrived before the artwork response completed (about 1.1s versus 4.0s in that check). No persistent configuration or live data was changed. Responsive visual checks could not run because the browser host is unavailable.
+
+
+## CV uploads ? 27 November 2026
+The supplied DOC-20261031-WA0004.pdf replaces the included CV at public/documents/chioma-favour-okoli-cv.pdf, unchanged byte-for-byte. The previous included PDF is retained as chioma-favour-okoli-cv-previous.pdf.
+Open Admin > Artist CV (/admin/cv), choose a PDF up to 4 MB, then select Upload and publish CV. This publishes immediately. Authorized editor access is required; the existing admin session and origin checks apply.
+The replacement PDF is saved atomically in MongoDB as the ArtistCV current record. Uploads survive Vercel redeploys. /api/cv serves the current PDF for inline viewing or download (?download=1), without caching. It falls back to the included PDF when no upload is saved or the database is unavailable.
+The public /cv page now previews the current PDF instead of maintaining a separate static summary, so later uploads update the complete public CV. No changes to the original PDF contents were made.
+Validation: production build and targeted lint passed; nine CV-validation and admin-session tests passed. Route checks confirmed the public PDF matches the supplied file, anonymous admin requests are gated, signed-in editors can open the upload screen, and invalid PDF uploads are rejected. Route checks used an isolated unavailable database and performed no live writes.
