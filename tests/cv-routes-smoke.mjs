@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {createRequire} from "node:module";
 import jwt from "jsonwebtoken";
+import {PDFDocument} from "pdf-lib";
+import {initialCVContent} from "../lib/cv-seed.js";
 const require=createRequire(import.meta.url);
 require("@next/env").loadEnvConfig(process.cwd());
 const origin=process.env.CV_TEST_ORIGIN||"http://127.0.0.1:3110";
@@ -20,9 +22,19 @@ const data=new FormData();data.append("cv",new File(["not a PDF"],"invalid.pdf",
 response=await fetch(origin+"/api/admin/cv",{method:"POST",headers:{cookie},body:data});
 assert.equal(response.status,400);
 assert.match((await response.json()).error,/valid PDF/);
+for(const [path,method] of [["/api/admin/cv/editor","GET"],["/api/admin/cv/editor","PUT"],["/api/admin/cv/editor","POST"],["/api/admin/cv/preview","POST"]]){
+  response=await fetch(origin+path,{method,redirect:"manual"});assert.equal(response.status,401);
+}
+for(const [path,method] of [["/api/admin/cv/editor","PUT"],["/api/admin/cv/editor","POST"],["/api/admin/cv/preview","POST"]]){
+  response=await fetch(origin+path,{method,headers:{cookie,"Content-Type":"application/json"},body:JSON.stringify({content:{...initialCVContent(),name:""}})});assert.equal(response.status,400);
+}
+response=await fetch(origin+"/api/admin/cv/preview",{method:"POST",headers:{cookie,"Content-Type":"application/json"},body:JSON.stringify({content:{...initialCVContent(),name:"Private preview test"}})});
+assert.equal(response.status,200);assert.match(response.headers.get("content-type"),/application\/pdf/);
+assert.match(response.headers.get("cache-control"),/private, no-store/);
+const preview=await PDFDocument.load(await response.arrayBuffer());assert.equal(preview.getAuthor(),"Private preview test");assert.ok(preview.getPageCount()>1);
 response=await fetch(origin+"/cv");assert.equal(response.status,200);
 const html=await response.text();assert.match(html,/cv-document-preview/);assert.match(html,/\/api\/cv\?download=1/);
 response=await fetch(origin+"/api/cv");assert.equal(response.status,200);
 assert.match(response.headers.get("content-type"),/application\/pdf/);
 assert.ok(Buffer.from(await response.arrayBuffer()).equals(fs.readFileSync("public/documents/chioma-favour-okoli-cv.pdf")));
-console.log("CV page, PDF fallback, admin redirects and invalid-upload rejection passed. No database writes performed.");
+console.log("Public CV fallback, private PDF preview, admin access and editor/upload validation passed. No database writes performed.");

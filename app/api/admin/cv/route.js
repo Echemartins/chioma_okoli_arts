@@ -21,7 +21,7 @@ export async function POST(req){
     if(error)return NextResponse.json({error},{status:400});
     const filename=(file.name.replace(/[\x00-\x1f\x7f/\\]/g,"_").slice(0,196)||"Artist-CV")+(/\.pdf$/i.test(file.name)?"":".pdf");
     await dbConnect();
-    const record=await ArtistCV.findByIdAndUpdate("current",{$set:{bytes,filename,size:bytes.length,checksum:cvChecksum(bytes)}},{upsert:true,new:true,runValidators:true});
+    const record=await ArtistCV.findByIdAndUpdate("current",{$set:{bytes,filename,size:bytes.length,checksum:cvChecksum(bytes),origin:"upload",content:null}},{upsert:true,new:true,runValidators:true});
     return NextResponse.json({success:true,...cvMetadata(record)},{headers:{"Cache-Control":"no-store"}});
   }catch{return NextResponse.json({error:"CV upload failed. Your current CV is still available. Please retry."},{status:503})}
 }
