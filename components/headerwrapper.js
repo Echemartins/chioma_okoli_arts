@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from 'next/navigation';
+import PromoHighlights from "@/components/promo-highlights";
 import Header from '@/components/header';
 
 export default function HeaderWrapper() {
@@ -13,5 +14,5 @@ export default function HeaderWrapper() {
     if (isExcluded) return null;
     if (isAdmin) return null;
 
-    return <Header />;
+    return <><Header /><PromoHighlights /></>;
 }
