@@ -22,7 +22,7 @@ export async function middleware(req) {
   }
   const response=NextResponse.next();
   if(page||api)response.headers.set("Cache-Control","private, no-store");
-  if(!req.cookies.get("sid")?.value)response.cookies.set({name:"sid",value:crypto.randomUUID(),httpOnly:false,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*24*180});
+  if(path!=="/api/visits"&&!req.cookies.get("sid")?.value)response.cookies.set({name:"sid",value:crypto.randomUUID(),httpOnly:false,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*24*180});
   return response;
 }
 export const config={matcher:["/admin/:path*","/api/:path*","/((?!_next|favicon.ico|.*\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp)).*)"]};

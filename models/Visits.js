@@ -11,6 +11,10 @@ const VisitSchema = new Schema(
     countryCode: { type: String, index: true },
     city: { type: String },
     userAgent: { type: String },
+    eventId: {type:String},
+    geoSource: String,
+    geoUpdatedAt: Date,
+    isBot: {type:Boolean,default:false},
   },
   { timestamps: true }
 );
@@ -19,5 +23,6 @@ const VisitSchema = new Schema(
 VisitSchema.index({ createdAt: 1 });
 VisitSchema.index({ path: 1, createdAt: -1 });
 VisitSchema.index({ country: 1, createdAt: -1 });
+VisitSchema.index({eventId:1},{unique:true,partialFilterExpression:{eventId:{$type:"string"}}});
 
 export default models.Visit || model("Visit", VisitSchema);
