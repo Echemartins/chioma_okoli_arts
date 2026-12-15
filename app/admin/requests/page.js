@@ -1,100 +1,19 @@
-﻿"use client";
+"use client";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {CalendarDays,RefreshCw} from "lucide-react";
 import {adminFetch} from "@/lib/admin-fetch";
-
-
-import { useEffect, useState } from 'react';
-export default function ManageRequestsPage() {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [settling, setSettling] = useState(null);
-
-  useEffect(() => {
-    const fetchRequests = async () => {
-      try {
-        const res = await adminFetch('/api/requests');
-        const data = await res.json();
-        setRequests(data);
-      } catch (error) {
-        console.error('Failed to load requests:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRequests();
-  }, []);
-
-  const handleSettle = async (id) => {
-    setSettling(id);
-    try {
-      const res = await adminFetch(`/api/requests/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'settled' }),
-      });
-
-      if (res.ok) {
-        setRequests((prev) =>
-          prev.map((req) =>
-            req._id === id ? { ...req, status: 'settled' } : req
-          )
-        );
-      } else {
-        console.error('Failed to settle request.');
-      }
-    } catch (error) {
-      console.error('Error settling request:', error);
-    } finally {
-      setSettling(null);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-white text-stone-900 p-6">
-      <h1 className="text-3xl font-bold mb-6 text-stone-600">Purchase Requests</h1>
-
-      {loading ? (
-        <p className="text-stone-400">Loading requests...</p>
-      ) : requests.length === 0 ? (
-        <p className="text-stone-500">No purchase requests yet.</p>
-      ) : (
-        <div className="space-y-6">
-          {requests.map((req) => (
-            <div
-              key={req._id}
-              className="bg-stone-50 border border-stone-200 p-5 rounded-lg shadow-sm"
-            >
-              <p><strong>Name:</strong> {req.name}</p>
-              <p><strong>Email:</strong> {req.email}</p>
-              <p><strong>Phone:</strong> {req.phone}</p>
-              <p><strong>Message:</strong> {req.message || 'No message provided.'}</p>
-              <p><strong>Artwork:</strong> {req.artworkId?.title || 'Unknown'}</p>
-              <p className="text-sm">
-                <strong>Status:</strong>{' '}
-                <span
-                  className={`font-semibold ${req.status === 'settled' ? 'text-green-600' : 'text-stone-500'
-                    }`}
-                >
-                  {req.status}
-                </span>
-              </p>
-
-              {req.status === 'pending' && (
-                <button
-                  onClick={() => handleSettle(req._id)}
-                  disabled={settling === req._id}
-                  className="mt-4 bg-green-600 hover:bg-green-700 disabled:bg-stone-300 transition px-4 py-2 rounded text-white font-medium"
-                >
-                  {settling === req._id ? 'Marking...' : 'Mark as Settled'}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+const labels={pending:"Pending",settled:"Settled",declined:"Declined"};
+function submitted(value){const d=value&&new Date(value);return d&&Number.isFinite(d.getTime())?d.toLocaleString("en-GB",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"Not recorded"}
+export default function ManageRequestsPage(){
+ const [requests,setRequests]=useState([]),[start,setStart]=useState(""),[end,setEnd]=useState(""),[status,setStatus]=useState("all"),[loading,setLoading]=useState(true),[settling,setSettling]=useState(null),[error,setError]=useState(""),request=useRef(0);
+ const load=useCallback(async()=>{const id=++request.current;setLoading(true);setError("");try{const q=new URLSearchParams({status});if(start)q.set("start",start);if(end)q.set("end",end);const res=await adminFetch("/api/requests?"+q,{cache:"no-store"}),data=await res.json();if(!res.ok||!Array.isArray(data))throw Error(data.error||"Could not load enquiries.");if(id===request.current)setRequests(data)}catch(e){if(id===request.current)setError(e.message)}finally{if(id===request.current)setLoading(false)}},[start,end,status]);
+ useEffect(()=>{load();const invalidate=()=>{request.current+=1};return invalidate},[load]);
+ async function settle(id){setSettling(id);setError("");try{const res=await adminFetch("/api/requests/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"settled"})}),data=await res.json();if(!res.ok)throw Error(data.error||"Could not update the enquiry.");await load()}catch(e){setError(e.message)}finally{setSettling(null)}}
+ return <div className="analytics-page acquisition-enquiries"><div className="editor-heading"><h1>Acquisition enquiries</h1><button type="button" className="secondary-button" disabled={loading||settling!==null} onClick={load}><RefreshCw size={16} aria-hidden="true"/>Refresh</button></div>
+ <div className="analytics-controls"><label>From<input type="date" disabled={settling!==null} value={start} onChange={e=>setStart(e.target.value)}/></label><label>To<input type="date" disabled={settling!==null} value={end} onChange={e=>setEnd(e.target.value)}/></label><label>Status<select disabled={settling!==null} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="secondary-button" disabled={settling!==null} onClick={()=>{setStart("");setEnd("");setStatus("all")}}>Reset filters</button></div>
+ <p className="note">Filter by submission date and status. Leaving dates empty shows all recorded enquiries. Dates and times use Africa/Lagos (WAT).</p>{error&&<p role="alert" className="admin-error">{error}</p>}
+ {loading?<p className="note" role="status">Loading enquiries...</p>:!error&&<p className="note" role="status">{requests.length} {requests.length===1?"enquiry":"enquiries"} found</p>}
+ {!loading&&!error&&!requests.length&&<p className="note">No acquisition enquiries match these filters.</p>}
+ {!loading&&!error&&requests.map(r=><article className="analytics-panel acquisition-enquiry" key={r._id}><div className="editor-heading"><h2>{r.artworkId?.title||"Artwork no longer listed"}</h2><span className={"enquiry-status enquiry-status-"+(r.status||"pending")}>{labels[r.status]||r.status||"Pending"}</span></div><p className="enquiry-submitted"><CalendarDays size={16} aria-hidden="true"/><strong>Submitted:</strong> {submitted(r.createdAt)}</p><dl><dt>Name</dt><dd>{r.name}</dd><dt>Email</dt><dd>{r.email}</dd><dt>Phone</dt><dd>{r.phone}</dd><dt>Message</dt><dd className="preserve-lines">{r.message||"No message provided."}</dd></dl>{r.status==="settled"&&r.updatedAt&&<p className="note">Last updated: {submitted(r.updatedAt)}</p>}{(r.status||"pending")==="pending"&&<button type="button" className="primary-button" disabled={settling!==null} onClick={()=>settle(r._id)}>{settling===r._id?"Updating...":"Mark as settled"}</button>}</article>)}
+ </div>;
 }
-
-
-

@@ -2,6 +2,8 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import BuyRequest from "@/models/BuyRequest";
+import "@/models/Artwork";
+import {acquisitionFilters} from "@/lib/acquisition-filters";
 import { sendEmail } from "@/lib/email";
 
 export async function POST(req) {
@@ -49,10 +51,12 @@ export async function POST(req) {
 
 export async function GET(req) {
   if(!isContentEditor(req)) return NextResponse.json({error:"Editor access required"},{status:403});
-  await dbConnect();
+  let filter;
+  try{filter=acquisitionFilters(new URL(req.url).searchParams)}catch(e){return NextResponse.json({error:e.message},{status:400})}
   try {
-    const requests = await BuyRequest.find().populate("artworkId");
-    return NextResponse.json(requests);
+    await dbConnect();
+    const requests = await BuyRequest.find(filter).sort({createdAt:-1,_id:-1}).populate("artworkId","title").lean();
+    return NextResponse.json(requests.map(r=>({...r,status:r.status||"pending"})),{headers:{"Cache-Control":"private, no-store"}});
   } catch (err) {
     return NextResponse.json({ error: "Failed to fetch requests" }, { status: 500 });
   }
